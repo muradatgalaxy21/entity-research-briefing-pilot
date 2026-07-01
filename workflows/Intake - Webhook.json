@@ -1,0 +1,413 @@
+{
+  "name": "Intake - Entity Briefing Pilot (Webhook)",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"api_key\": \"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\",\n  \"query\": \"{{ $('On form submission').item.json['Company Name'] }} company overview industry headquarters\",\n  \"search_depth\": \"advanced\",\n  \"max_results\": 5,\n  \"include_answer\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b19622bf-8e87-4160-94e6-c50a8ca1aa02",
+      "name": "Tavily - Overview",
+      "retryOnFail": true,
+      "waitBetweenTries": 2500,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"api_key\": \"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\",\n  \"query\": \"{{ $('On form submission').item.json['Company Name'] }} recent news 2025 2026 announcements\",\n  \"search_depth\": \"advanced\",\n  \"max_results\": 5,\n  \"include_answer\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        496,
+        0
+      ],
+      "id": "2ea95989-363a-40b6-a3ce-53ce5de9ad0b",
+      "name": "Tavily - News",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// grab raw model text (handle a few possible output shapes)\nconst ai = $input.first().json;\nlet raw =\n  ai.text ??\n  ai.message?.content ??\n  ai.output_text ??\n  ai.choices?.[0]?.message?.content ??\n  ai.output?.[0]?.content?.[0]?.text;\n\nif (typeof raw !== 'string') {\n  throw new Error('Could not find model text. Keys: ' + Object.keys(ai).join(', '));\n}\n\n// strip code fences if model added them\nraw = raw.replace(/```json|```/g, '').trim();\n\nlet b;\ntry {\n  b = JSON.parse(raw);\n} catch (e) {\n  throw new Error('JSON parse failed: ' + e.message);\n}\n\n// verification: verified requires a real http(s) source_url, else downgrade\nconst ok = (u) => typeof u === 'string' && /^https?:\\/\\//.test(u);\nconst fix = (o) => {\n  if (o && o.confidence === 'verified' && !ok(o.source_url)) o.confidence = 'inferred';\n  return o;\n};\n\nfix(b.overview);\nfix(b.industry);\n(b.key_people || []).forEach(fix);\n(b.recent_news || []).forEach(fix);\n\n// flatten for Google Sheets (one row)\nreturn [{\n  json: {\n    timestamp: new Date().toISOString(),\n    company_name: b.company_name,\n    overview: b.overview?.text,\n    overview_confidence: b.overview?.confidence,\n    overview_source: b.overview?.source_url,\n    industry: b.industry?.text,\n    industry_confidence: b.industry?.confidence,\n    industry_source: b.industry?.source_url,\n    key_people: JSON.stringify(b.key_people || []),\n    recent_news: JSON.stringify(b.recent_news || []),\n    review_status: 'Pending'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        0
+      ],
+      "id": "58aa4158-3578-47df-8008-0f4c2b262309",
+      "name": "Parse + Verify"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a research analyst. You receive raw web search results about a company and must extract and structure the information into EXACTLY the JSON schema given. Rules:\n- Output ONLY valid JSON. No markdown, no commentary, no code fences.\n- For every field set \"confidence\" to \"verified\" ONLY if a search result directly states it AND you can give its source_url. Otherwise set \"inferred\".\n- Never leave a field blank. If nothing found, write \"insufficient data\" in the text and set confidence to \"inferred\".\n- source_url must be a real URL taken from the search results, or \"\" if none.\n- key_people and recent_news are arrays; include up to 3 items each. If none, return an empty array.\n\nSchema:\n{\n  \"company_name\": \"\",\n  \"overview\": { \"text\": \"\", \"confidence\": \"verified | inferred\", \"source_url\": \"\" },\n  \"industry\": { \"text\": \"\", \"confidence\": \"verified | inferred\", \"source_url\": \"\" },\n  \"key_people\": [{ \"name\": \"\", \"role\": \"\", \"confidence\": \"verified | inferred\", \"source_url\": \"\" }],\n  \"recent_news\": [{ \"headline\": \"\", \"summary\": \"\", \"confidence\": \"verified | inferred\", \"source_url\": \"\" }],\n  \"review_status\": \"Pending\"\n}"
+            },
+            {
+              "content": "=Company Name: {{ $('On form submission').item.json['Company Name'] }}\n\n=== OVERVIEW SEARCH RESULTS ===\nAnswer: {{ $('Tavily - Overview').item.json.answer }}\nResults: {{ JSON.stringify($('Tavily - Overview').item.json.results) }}\n\n=== NEWS SEARCH RESULTS ===\nAnswer: {{ $('Tavily - News').item.json.answer }}\nResults: {{ JSON.stringify($('Tavily - News').item.json.results) }}\n\nBuild the JSON briefing now.\n\n5. Important option: find Output Content as JSON / Simplify / Response Format in node options → set output to JSON object if available. Forces valid JSON.\n6. Check node names match yours exactly — if your nodes are named Tavily — Overview/Tavily — News, good. If different, fix the $('...') refs."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        0
+      ],
+      "id": "87834d8f-4959-48ee-a14d-9192d7fc851d",
+      "name": "Message Structuring",
+      "credentials": {
+        "openAiApi": {
+          "id": "zxbOOsscvl4UMuGr",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1oVYE__bYIM2VyNfb0DeMAUuFKAO5P2njw_DZxNTHzFU",
+          "mode": "list",
+          "cachedResultName": "Entity Briefing Pilot",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oVYE__bYIM2VyNfb0DeMAUuFKAO5P2njw_DZxNTHzFU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Pending Review",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oVYE__bYIM2VyNfb0DeMAUuFKAO5P2njw_DZxNTHzFU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company_name",
+              "displayName": "company_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "overview",
+              "displayName": "overview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "overview_confidence",
+              "displayName": "overview_confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "overview_source",
+              "displayName": "overview_source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry_confidence",
+              "displayName": "industry_confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry_source",
+              "displayName": "industry_source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "key_people",
+              "displayName": "key_people",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recent_news",
+              "displayName": "recent_news",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "review_status",
+              "displayName": "review_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        0
+      ],
+      "id": "5424d831-5264-4739-b03e-13eae615d910",
+      "name": "Entering in Sheet: EBP",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "EeHVeIekGiM10blB",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "entity-briefing",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -460,
+        0
+      ],
+      "id": "webhook-intake-0001",
+      "name": "Webhook",
+      "webhookId": "entity-briefing-webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "sec-cond-1",
+              "leftValue": "={{ $json.body.secret }}",
+              "rightValue": "={{ $env.WEBHOOK_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        0
+      ],
+      "id": "if-secret-0001",
+      "name": "Check Secret"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-1",
+              "name": "Company Name",
+              "value": "={{ $json.body.companyName }}",
+              "type": "string"
+            },
+            {
+              "id": "set-2",
+              "name": " Website or LinkedIn URL",
+              "value": "={{ $json.body.websiteUrl }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "set-formcompat-0001",
+      "name": "On form submission"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Tavily - Overview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily - Overview": {
+      "main": [
+        [
+          {
+            "node": "Tavily - News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily - News": {
+      "main": [
+        [
+          {
+            "node": "Message Structuring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Structuring": {
+      "main": [
+        [
+          {
+            "node": "Parse + Verify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse + Verify": {
+      "main": [
+        [
+          {
+            "node": "Entering in Sheet: EBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Secret": {
+      "main": [
+        [
+          {
+            "node": "On form submission",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "3YN9rrzTon1XPhc5",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "325e2d1901e9460ece5746ce3d2b8f37663143951bd312e3430271dc83f10f3c"
+  },
+  "tags": []
+}
