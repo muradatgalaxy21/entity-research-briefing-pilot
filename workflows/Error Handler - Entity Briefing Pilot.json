@@ -1,0 +1,126 @@
+{
+  "name": "Error Handler - Entity Briefing Pilot",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a7d3d719-0e71-474e-8221-74c715a6a31a",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1oVYE__bYIM2VyNfb0DeMAUuFKAO5P2njw_DZxNTHzFU",
+          "mode": "list",
+          "cachedResultName": "Entity Briefing Pilot",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oVYE__bYIM2VyNfb0DeMAUuFKAO5P2njw_DZxNTHzFU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1690149795,
+          "mode": "list",
+          "cachedResultName": "Error Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oVYE__bYIM2VyNfb0DeMAUuFKAO5P2njw_DZxNTHzFU/edit#gid=1690149795"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now }}",
+            "workflow": "={{ $json.workflow.name }}",
+            "error_message": "={{ $json.execution.error.message }}",
+            "node": "={{ $json.execution.lastNodeExecuted }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "5fc34b9c-151a-4ad7-8bc6-e43346ae8885",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "EeHVeIekGiM10blB",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d5322730-76d4-4198-a032-7869b02c880d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "325e2d1901e9460ece5746ce3d2b8f37663143951bd312e3430271dc83f10f3c"
+  },
+  "id": "3YN9rrzTon1XPhc5",
+  "tags": []
+}
