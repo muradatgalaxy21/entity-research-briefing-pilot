@@ -1,0 +1,94 @@
+# Infra-as-code for both Render services. Secrets are NOT in this file —
+# set them in the Render dashboard (or mark sync:false values below).
+databases:
+  - name: n8n-db
+    plan: free
+
+services:
+  # ── Self-hosted n8n (workflows) ────────────────────────────────
+  - type: web
+    name: n8n
+    runtime: image
+    image:
+      url: docker.io/n8nio/n8n:latest
+    plan: starter # free tier sleeps; starter avoids cold-start mid-demo
+    disk:
+      name: n8n-data
+      mountPath: /home/node/.n8n
+      sizeGB: 1
+    envVars:
+      - key: DB_TYPE
+        value: postgresdb
+      - key: DB_POSTGRESDB_HOST
+        fromDatabase: { name: n8n-db, property: host }
+      - key: DB_POSTGRESDB_PORT
+        fromDatabase: { name: n8n-db, property: port }
+      - key: DB_POSTGRESDB_DATABASE
+        fromDatabase: { name: n8n-db, property: database }
+      - key: DB_POSTGRESDB_USER
+        fromDatabase: { name: n8n-db, property: user }
+      - key: DB_POSTGRESDB_PASSWORD
+        fromDatabase: { name: n8n-db, property: password }
+      - key: N8N_ENCRYPTION_KEY
+        sync: false # generate once, set in dashboard, never change
+      - key: N8N_PROTOCOL
+        value: https
+      - key: N8N_PORT
+        value: "5678"
+      - key: N8N_BASIC_AUTH_ACTIVE
+        value: "true"
+      - key: N8N_BASIC_AUTH_USER
+        sync: false
+      - key: N8N_BASIC_AUTH_PASSWORD
+        sync: false
+      # Set WEBHOOK_URL + N8N_HOST to this service's URL after first deploy.
+      - key: WEBHOOK_URL
+        sync: false
+      - key: N8N_HOST
+        sync: false
+      # ── Stability tuning (see runtime errors on starter/free) ────
+      # Raise heap cap under starter's 512MB RAM to avoid FATAL OOM.
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=448"
+      # Don't persist big success payloads (Tavily + LLM blobs) — main
+      # OOM/DB-bloat source. Keep errors so the Error Log path still works.
+      - key: EXECUTIONS_DATA_SAVE_ON_SUCCESS
+        value: "none"
+      - key: EXECUTIONS_DATA_SAVE_ON_ERROR
+        value: "all"
+      - key: EXECUTIONS_DATA_PRUNE
+        value: "true"
+      - key: EXECUTIONS_DATA_MAX_AGE
+        value: "168" # hours = 7 days
+      # Cold free-Postgres is slow to wake; wait before timing out.
+      - key: DB_POSTGRESDB_CONNECTION_TIMEOUT
+        value: "60000"
+      # Code nodes run in a task runner. On a slow start the grant token
+      # expires (403 from broker) — raise TTL above the 30s default.
+      - key: N8N_RUNNERS_ENABLED
+        value: "true"
+      - key: N8N_RUNNERS_GRANT_TOKEN_TTL
+        value: "300"
+
+  # ── Next.js demo app (form + read-only results) ────────────────
+  - type: web
+    name: entity-briefing-app
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: N8N_WEBHOOK_URL
+        sync: false
+      - key: N8N_WEBHOOK_SECRET
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_EMAIL
+        sync: false
+      - key: GOOGLE_PRIVATE_KEY
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        sync: false
+      - key: SHEET_TAB_PENDING
+        value: Pending Review
+      - key: SHEET_TAB_APPROVED
+        value: Approved Briefings
