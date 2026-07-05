@@ -48,12 +48,8 @@ Results tab → GET /api/sheet?tab=... → Google Sheets API (read-only) → ren
 
 ## n8n side
 
-The pipeline lives in `workflows/`. There are two intake variants: `Intake - Entity Briefing Pilot.json` (Form Trigger, n8n Cloud) and `Intake - Webhook.json` (Webhook node, used by the Next.js app on self-hosted Render). The app talks to the Webhook variant. Setup, migration, and webhook conversion steps: `APP_SETUP.md`. Pipeline design: `README.md`.
+The pipeline lives in `workflows/`. The intake workflow is `Intake - Webhook.json` (Webhook node, used by the Next.js app). Setup and webhook integration details are in `APP_SETUP.md`. Pipeline design is in `README.md`.
 
 ## Deployment
 
 `render.yaml` is a Render blueprint declaring Postgres + the n8n Docker service. The Next.js app deploys as a separate Render Node service (`npm install && npm run build` / `npm run start`). Details in `APP_SETUP.md`.
-
-## Doc inconsistency to be aware of
-
-`README.md` is inconsistent about the LLM: its ASCII diagram says "GPT-4.1-mini (OpenAI)" while the prose and tools table say "Claude (Anthropic)". The structuring/confidence design is identical either way; confirm which model the actual workflow node uses before relying on either statement.

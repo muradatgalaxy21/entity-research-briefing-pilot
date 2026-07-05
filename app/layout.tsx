@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Nav from "./nav";
+import Brand from "./brand";
 
 export const metadata: Metadata = {
   title: "Entity Research Briefing Pilot",
   description:
     "Submit a company, get a structured, source-tagged research briefing with a human review gate.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+  },
 };
 
 export default function RootLayout({
@@ -17,15 +30,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <header className="site-header">
-          <div className="brand">
-            <span className="brand-mark">EB</span>
-            <span>
-              Entity Briefing
-              <span className="brand-sub" style={{ display: "block" }}>
-                Research Pilot
-              </span>
-            </span>
-          </div>
+          <Brand />
           <Nav />
         </header>
         <main className="container">{children}</main>

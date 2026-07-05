@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 type Row = Record<string, string>;
 type TabKey = "pending" | "approved";
 
-const REFRESH_MS = 5000;
+const REFRESH_MS = 15000;
 
 export default function ResultsPage() {
   const [tab, setTab] = useState<TabKey>("pending");
@@ -36,10 +36,37 @@ export default function ResultsPage() {
     load(tab);
   }, [tab, load]);
 
-  // Auto-refresh the active tab so fresh rows surface live.
+  // Auto-refresh the active tab so fresh rows surface live, pausing when unfocused/hidden.
   useEffect(() => {
-    const id = setInterval(() => load(tab, true), REFRESH_MS);
-    return () => clearInterval(id);
+    let id: NodeJS.Timeout;
+
+    function startPolling() {
+      id = setInterval(() => {
+        if (document.visibilityState === "visible") {
+          load(tab, true);
+        }
+      }, REFRESH_MS);
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        // Fetch immediately on focus, then resume interval
+        load(tab, true);
+        startPolling();
+      } else {
+        clearInterval(id);
+      }
+    }
+
+    if (document.visibilityState === "visible") {
+      startPolling();
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [tab, load]);
 
   return (

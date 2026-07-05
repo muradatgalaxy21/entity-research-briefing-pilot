@@ -7,7 +7,7 @@ type Status = "idle" | "submitting" | "ok" | "error";
 
 const STEPS = [
   { t: "Search", d: "Tavily sweeps the web for the entity and its footprint." },
-  { t: "Structure", d: "Claude organizes findings into the briefing schema." },
+  { t: "Structure", d: "GPT-4o-mini organizes findings into the briefing schema." },
   { t: "Verify", d: "Claims without a source URL are downgraded to inferred." },
   { t: "Review", d: "Lands in the queue for a human to approve in the sheet." },
 ];
@@ -46,7 +46,7 @@ export default function SubmitPage() {
         <p className="eyebrow">New Briefing</p>
         <h1>Turn a company name into a sourced dossier.</h1>
         <p className="subtitle">
-          Kick off the research pipeline — web search, Claude structuring, and
+          Kick off the research pipeline — web search, GPT-4o-mini structuring, and
           confidence tagging — then track it through the human review gate.
         </p>
       </div>

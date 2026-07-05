@@ -1,0 +1,11 @@
+<svg width="620" height="160" viewBox="0 0 620 160" xmlns="http://www.w3.org/2000/svg">
+  <!-- Icon -->
+  <rect x="10" y="10" width="140" height="140" rx="28" fill="#0F172A"/>
+  <rect x="48" y="55" width="64" height="11" rx="5.5" fill="#FFFFFF"/>
+  <rect x="48" y="75" width="46" height="11" rx="5.5" fill="#FFFFFF"/>
+  <rect x="48" y="95" width="29" height="11" rx="5.5" fill="#14B8A6"/>
+
+  <!-- Wordmark -->
+  <text x="182" y="78" font-family="Helvetica, Arial, sans-serif" font-size="46" font-weight="600" letter-spacing="0.2" fill="#0F172A">Entity Briefing</text>
+  <text x="182" y="112" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="400" letter-spacing="1.5" fill="#64748B">RESEARCH PILOT</text>
+</svg>
