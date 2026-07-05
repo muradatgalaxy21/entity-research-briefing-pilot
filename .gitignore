@@ -6,6 +6,7 @@ out
 .env*.local
 *.tsbuildinfo
 next-env.d.ts
+FILES_GUIDE.md
 
 # IDEs and editors
 .vscode/
