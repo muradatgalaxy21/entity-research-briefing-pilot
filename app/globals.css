@@ -96,7 +96,7 @@ a { color: inherit; text-decoration: none; }
   justify-content: space-between;
   padding: 14px 28px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  background-color: #12b6a4;
   backdrop-filter: saturate(140%) blur(10px);
 }
 
